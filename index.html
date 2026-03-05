@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tutoriel L298N avec Arduino (code adapté)</title>
+    <style>
+        /* ========== PROTECTION ANTI-COPIAGE ========== */
+        /* Empêcher la sélection de texte */
+        * {
+            -webkit-user-select: none; /* Chrome/Safari */
+            -moz-user-select: none;    /* Firefox */
+            -ms-user-select: none;     /* IE10+ */
+            user-select: none;          /* future */
+        }
+
+        /* Désactiver le glisser-déposer */
+        body {
+            -webkit-user-drag: none;
+        }
+
+        /* Empêcher l'affichage du menu contextuel via CSS (ne remplace pas JS) */
+        /* (rien de spécifique) */
+
+        /* Style d'impression : ajouter un filigrane "PROTÉGÉ" et rendre le texte plus clair */
+        @media print {
+            body::after {
+                content: "DOCUMENT PROTÉGÉ - COPIE INTERDITE";
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%) rotate(-30deg);
+                font-size: 5em;
+                color: rgba(255, 0, 0, 0.2);
+                font-weight: bold;
+                white-space: nowrap;
+                pointer-events: none;
+                z-index: 9999;
+                width: 100%;
+                text-align: center;
+            }
+
+            /* Optionnel : estomper le contenu pour décourager la capture */
+            body {
+                opacity: 0.95;
+                filter: grayscale(100%);
+            }
+        }
+
+        /* Styles originaux (inchangés) */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 20px auto;
+            padding: 20px;
+            background: white;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h1, h2, h3 {
+            color: #2c3e50;
+        }
+        h1 {
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+        .author {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 20px 0;
+            font-style: italic;
+            color: #7f8c8d;
+        }
+        .author img {
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #3498db;
+            color: white;
+        }
+        pre {
+            background: #ecf0f1;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            border-left: 4px solid #3498db;
+        }
+        code {
+            font-family: 'Courier New', monospace;
+        }
+        .img-container {
+            text-align: center;
+            margin: 20px 0;
+        }
+        img {
+            max-width: 100%;
+            height: auto;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 5px;
+        }
+        .product-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .product-item {
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            padding: 10px;
+            border-radius: 5px;
+            flex: 1 1 200px;
+            text-align: center;
+        }
+        .product-item h4 {
+            margin: 5px 0;
+            color: #e67e22;
+        }
+        .sommaire {
+            background: #e8f4f8;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .sommaire ul {
+            list-style: none;
+            padding: 0;
+        }
+        .sommaire li {
+            margin: 5px 0;
+        }
+        .sommaire a {
+            text-decoration: none;
+            color: #2980b9;
+        }
+        .sommaire a:hover {
+            text-decoration: underline;
+        }
+        .note {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 10px;
+            margin: 20px 0;
+        }
+        .warning {
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+            padding: 10px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Comment utiliser L298N avec Arduino</h1>
+            <div class="author">
+                <img src="images/author-avatar.png" alt="Avatar de l'auteur" onerror="this.style.display='none'">
+                <span>Publié par : M.BLORFAN</span>
+                <span>Activé janvier 25, 2023</span>
+            </div>
+        </header>
+
+        <!-- Sommaire -->
+        <div class="sommaire">
+            <h2>Sommaire</h2>
+            <ul>
+                <li><a href="#description">Description du L298N</a></li>
+                <li><a href="#applications">Les applications du L298N</a></li>
+                <li><a href="#composants">Les composants principaux du L298N</a></li>
+                <li><a href="#marche-arret">Utilisation du L298N avec Arduino pour contrôler le marche/arrêt d’un moteur DC avec inversion de sens de rotation</a></li>
+                <li><a href="#vitesse">Utilisation du L298N avec Arduino pour faire varier la vitesse d’un moteur à courant continu</a></li>
+            </ul>
+        </div>
+
+        <!-- Description -->
+        <section id="description">
+            <h2>Description du L298N</h2>
+            <div class="img-container">
+                <img src="images/L298N-double-pont-h-dc-150x150.png" alt="L298N double pont H">
+            </div>
+            <p><strong>L298N</strong> est un contrôleur de moteur bipolaire haute puissance qui peut être utilisé pour contrôler la vitesse et la direction de deux moteurs à courant continu (DC) simultanément. Il est également capable de contrôler un moteur à courant continu à vitesse variable en utilisant un signal PWM. Il est alimenté par un voltage de 5V à 35V et peut fournir jusqu’à 2A de courant par canal. Il possède des entrées pour les commandes de direction et de vitesse, ainsi qu’une broche d’alimentation pour les moteurs. Il est souvent utilisé dans les projets de robotique et de contrôle de moteur pour les amateurs et les professionnels.</p>
+        </section>
+
+        <!-- Applications -->
+        <section id="applications">
+            <h2>Les applications du L298N</h2>
+            <!-- Produits associés (sans prix) -->
+            <div class="product-list">
+                <div class="product-item">
+                    <h4>Nema 23 moteur pas à pas pour CNC JK57HS76-3004X-04</h4>
+                </div>
+                <div class="product-item">
+                    <h4>L298N double pont H dc Moteur pas à pas</h4>
+                </div>
+                <div class="product-item">
+                    <h4>Arduino Uno R3 avec câble USB</h4>
+                    <span>Noté 4.67 sur 5 basé sur 3 notations client</span>
+                </div>
+            </div>
+            <table>
+                <tr>
+                    <th>Application</th>
+                    <th>Description</th>
+                </tr>
+                <tr><td>Robotique</td><td>Contrôle de la vitesse et de la direction de deux moteurs DC pour les projets de robotique</td></tr>
+                <tr><td>Système de contrôle de moteur</td><td>Il peut être utiliser pour contrôler la vitesse et la direction de deux moteurs DC</td></tr>
+                <tr><td>Transport automatisé</td><td>Applicable pour la commande de moteurs dans les systèmes de transport automatisés</td></tr>
+                <tr><td>Suivi solaire</td><td>Utilisation pour contrôler les moteurs dans les systèmes de suivi solaire</td></tr>
+                <tr><td>Volets roulants</td><td>Ce contrôleur de moteur peut commander les volets roulants</td></tr>
+                <tr><td>Stores</td><td>Utilisation pour gérer les systèmes de stores</td></tr>
+                <tr><td>Ventilateurs</td><td>L298N peut contrôler les ventilateurs</td></tr>
+            </table>
+        </section>
+
+        <!-- Composants principaux -->
+        <section id="composants">
+            <h2>Les composants principaux du L298N</h2>
+            <div class="img-container">
+                <img src="images/arduino-l298n.png" alt="Arduino et L298N">
+                <p><em>Exemple de montage Arduino + L298N</em></p>
+            </div>
+            <ul>
+                <li>Un circuit intégré L298N qui comprend les composants de commutation et de commande du moteur</li>
+                <li>Deux moteurs DC à connecter aux bornes de sortie du circuit intégré</li>
+                <li>Des entrées de commande pour contrôler la vitesse et la direction de rotation des moteurs</li>
+                <li>Des entrées de sense pour détecter la vitesse de rotation des moteurs</li>
+                <li>Des diodes de protection pour protéger les moteurs contre les surtensions</li>
+                <li>Des connecteurs pour relier les entrées et les sorties du circuit intégré aux moteurs et aux entrées de commande.</li>
+            </ul>
+        </section>
+
+        <!-- Utilisation marche/arrêt et inversion -->
+        <section id="marche-arret">
+            <h2>Utilisation du L298N avec Arduino pour contrôler le marche/arrêt d’un moteur DC avec inversion de sens de rotation</h2>
+            <div class="img-container">
+                <img src="images/L298N-Module-Pinout.jpg" alt="Pinout du module L298N" style="max-width:400px;">
+                <img src="images/L298N-Module-Pinout.png" alt="Pinout du module L298N">
+            </div>
+            <h3>Le matériels nécessaires</h3>
+            <ul>
+                <li>Un Arduino (par exemple, Arduino Uno)</li>
+                <li>Un contrôleur de moteur L298N</li>
+                <li>Un moteur DC</li>
+                <li>Des câbles de raccordement pour connecter l’Arduino au L298N et le moteur DC</li>
+                <li>Des résistances de protection (facultatif)</li>
+            </ul>
+
+            <h3>Branchement du L298N avec Arduino :</h3>
+            <ol>
+                <li>Connectez les broches IN1 et IN2 du L298N à des broches de l’Arduino. Par exemple, connectez IN1 à la broche 9 et IN2 à la broche 8.</li>
+                <li>Connectez les broches ENA et ENB du L298N à des broches de l’Arduino. Par exemple, connectez ENA à la broche 10 et ENB à la broche 5. (Note : pour un seul moteur, seule ENA est utilisée ; ENB peut être laissée non connectée.)</li>
+                <li>Connectez les bornes de moteur (OUT1 et OUT2) du L298N au moteur DC. Assurez-vous que le sens de rotation est correct en testant avec une pile avant de connecter le moteur.</li>
+                <li>Connectez les bornes d’alimentation (VCC et GND) du L298N à une source de tension de 7 à 35V. Assurez-vous de connecter la broche VCC à la source positive et la broche GND à la source négative.</li>
+                <li>Connectez la broche de régulation de tension (5V) du L298N à l’Arduino pour alimenter le circuit.</li>
+            </ol>
+
+            <h3>Un exemple de code adapté</h3>
+            <pre><code>// Broches de commande pour le moteur A
+const int in1Pin = 9;
+const int in2Pin = 8;
+const int enaPin = 10;  // Enable pour le moteur A (PWM possible)
+
+void setup() {
+  // Définit les broches connectées au L298N comme des sorties
+  pinMode(in1Pin, OUTPUT);  // IN1 : commande de direction (sortie)
+  pinMode(in2Pin, OUTPUT);  // IN2 : commande de direction (sortie)
+  pinMode(enaPin, OUTPUT);  // ENA : activation/vitesse du moteur (sortie PWM)
+  // La broche ENB (broche 5) n'est pas utilisée ici
+}
+
+void loop() {
+  // Marche avant à pleine vitesse
+  digitalWrite(in1Pin, HIGH);
+  digitalWrite(in2Pin, LOW);
+  analogWrite(enaPin, 255);  // 255 = pleine vitesse
+  delay(2000);
+
+  // Arrêt (enable à 0)
+  analogWrite(enaPin, 0);
+  delay(1000);
+
+  // Marche arrière à pleine vitesse
+  digitalWrite(in1Pin, LOW);
+  digitalWrite(in2Pin, HIGH);
+  analogWrite(enaPin, 255);
+  delay(2000);
+
+  // Arrêt
+  analogWrite(enaPin, 0);
+  delay(1000);
+}</code></pre>
+            <p><em>Note : ce code utilise la broche ENA en PWM pour contrôler la vitesse. Si vous ne souhaitez pas moduler la vitesse, vous pouvez remplacer <code>analogWrite(enaPin, 255)</code> par <code>digitalWrite(enaPin, HIGH)</code>.</em></p>
+        </section>
+
+        <!-- Utilisation variation de vitesse -->
+        <section id="vitesse">
+            <h2>Utilisation du L298N avec Arduino pour faire varier la vitesse d’un moteur à courant continu</h2>
+            <h3>Matériel nécessaire:</h3>
+            <ul>
+                <li>Arduino</li>
+                <li>L298N (contrôleur de moteur)</li>
+                <li>Moteur DC</li>
+                <li>Alimentation (7-35V)</li>
+                <li>Résistances de protection (facultatif)</li>
+                <li>Câbles de connexion</li>
+            </ul>
+
+            <h3>Branchement du L298N avec Arduino pour faire varier la vitesse d’un moteur à courant continu</h3>
+            <ol>
+                <li>Connectez les broches de commande de sens de rotation (IN1 et IN2) à l’Arduino. Par exemple, connectez IN1 à la broche 10 et IN2 à la broche 11.</li>
+                <li>Connectez la broche de commande de vitesse (ENA) à l’Arduino. Par exemple, connectez ENA à la broche 6 (broche PWM).</li>
+                <li>Connectez la borne de moteur (OUT1 et OUT2) à votre moteur DC. Assurez-vous que le sens de rotation est correct en testant avec une pile avant de connecter le moteur.</li>
+                <li>Connectez les bornes d’alimentation (VCC et GND) à une source de tension de 7 à 35V. Assurez-vous de connecter la broche VCC à la source positive et la broche GND à la source négative.</li>
+                <li>Connectez la broche de régulation de tension (5V) à l’Arduino pour alimenter le circuit.</li>
+            </ol>
+
+            <h3>Le code adapté (avec direction fixe et variation de vitesse)</h3>
+            <pre><code>// Broches pour le moteur
+const int in1Pin = 10;
+const int in2Pin = 11;
+const int enaPin = 6;   // Broche PWM pour la vitesse
+
+void setup() {
+  // Configuration des broches en sortie
+  pinMode(in1Pin, OUTPUT);  // IN1 : commande de direction (sortie)
+  pinMode(in2Pin, OUTPUT);  // IN2 : commande de direction (sortie)
+  pinMode(enaPin, OUTPUT);  // ENA : commande de vitesse (sortie PWM)
+
+  // Définir une direction fixe (par exemple avant)
+  digitalWrite(in1Pin, HIGH);
+  digitalWrite(in2Pin, LOW);
+}
+
+void loop() {
+  // Augmentation progressive de la vitesse
+  for (int vitesse = 0; vitesse <= 255; vitesse++) {
+    analogWrite(enaPin, vitesse);
+    delay(10);
+  }
+
+  // Maintien à pleine vitesse
+  delay(1000);
+
+  // Diminution progressive
+  for (int vitesse = 255; vitesse >= 0; vitesse--) {
+    analogWrite(enaPin, vitesse);
+    delay(10);
+  }
+
+  // Arrêt
+  analogWrite(enaPin, 0);
+  delay(1000);
+}</code></pre>
+            <div class="note">
+                <p><strong>Note importante :</strong> Ce code est un exemple fonctionnel. Il fixe d'abord la direction du moteur (IN1=HIGH, IN2=LOW), puis fait varier la vitesse via la broche ENA en PWM. Vous pouvez modifier la direction en inversant les états de IN1 et IN2. Assurez-vous que la tension d'alimentation est adaptée à votre moteur et que vous avez protégé le circuit contre les surtensions (diodes de roue libre incluses sur le module L298N). Les délais et les boucles sont donnés à titre indicatif ; adaptez-les selon votre projet.</p>
+            </div>
+        </section>
+
+        <footer>
+            <hr>
+            <p>&copy; 2023 M.BLORFAN - Tutoriel L298N avec Arduino (codes adaptés pour une meilleure compatibilité).</p>
+        </footer>
+    </div>
+
+    <!-- ========== SCRIPT DE PROTECTION ANTI-COPIAGE ========== -->
+    <script>
+        (function() {
+            "use strict";
+
+            // 1. Bloquer le clic droit
+            document.addEventListener('contextmenu', function(e) {
+                e.preventDefault();
+                alert("Le clic droit est désactivé pour protéger le contenu.");
+                return false;
+            });
+
+            // 2. Bloquer les raccourcis clavier courants (Copier, Couper, Imprimer, Inspecter)
+            document.addEventListener('keydown', function(e) {
+                // Détection des touches : Ctrl+C, Ctrl+X, Ctrl+P, Ctrl+Shift+I, Ctrl+U, F12
+                if (e.ctrlKey || e.metaKey) {  // metaKey pour Mac (Cmd)
+                    switch (e.keyCode) {
+                        case 67: // C
+                        case 99: // c (certains navigateurs)
+                        case 88: // X
+                        case 120: // x
+                        case 85: // U (afficher source)
+                        case 117: // u
+                        case 80: // P (impression)
+                        case 112: // p
+                            e.preventDefault();
+                            alert("Les raccourcis de copie/coupe/impression sont désactivés.");
+                            return false;
+                    }
+                }
+                // F12 (Inspecter) / Ctrl+Shift+I
+                if (e.keyCode === 123) { // F12
+                    e.preventDefault();
+                    alert("L'outil de développement est désactivé.");
+                    return false;
+                }
+                if (e.ctrlKey && e.shiftKey && e.keyCode === 73) { // I (Inspecter)
+                    e.preventDefault();
+                    alert("L'outil de développement est désactivé.");
+                    return false;
+                }
+                // Ctrl+Shift+J (Console)
+                if (e.ctrlKey && e.shiftKey && e.keyCode === 74) {
+                    e.preventDefault();
+                    alert("Console désactivée.");
+                    return false;
+                }
+            });
+
+            // 3. Bloquer les événements copy/cut
+            document.addEventListener('copy', function(e) {
+                e.preventDefault();
+                alert("La copie de contenu est interdite.");
+            });
+            document.addEventListener('cut', function(e) {
+                e.preventDefault();
+                alert("La coupe de contenu est interdite.");
+            });
+            document.addEventListener('paste', function(e) {
+                e.preventDefault();
+                alert("Le collage est désactivé.");
+            });
+
+            // 4. Bloquer la sélection via JavaScript (en plus du CSS)
+            document.addEventListener('selectstart', function(e) {
+                e.preventDefault();
+                return false;
+            });
+            document.addEventListener('dragstart', function(e) {
+                e.preventDefault();
+                return false;
+            });
+
+            // 5. Désactiver l'impression via Ctrl+P (déjà bloqué) et via menu (tentative supplémentaire)
+            //    On peut aussi afficher un message avant impression
+            window.addEventListener('beforeprint', function(e) {
+                alert("L'impression de ce document est restreinte.");
+                // Optionnel : rediriger ou vider la page
+                // document.body.innerHTML = "<h1>Impression non autorisée</h1>";
+            });
+
+            // 6. Empêcher la sauvegarde de la page (Ctrl+S)
+            document.addEventListener('keydown', function(e) {
+                if (e.ctrlKey && e.keyCode === 83) { // Ctrl+S
+                    e.preventDefault();
+                    alert("La sauvegarde de la page est désactivée.");
+                    return false;
+                }
+            });
+
+            // 7. Empêcher l'ouverture des outils de développement par le menu contextuel (déjà fait)
+            //    et par certains raccourcis (ex: Ctrl+Shift+J, etc.)
+
+            // 8. Afficher un avertissement si on quitte la page ? (optionnel)
+            // window.onbeforeunload = function() { return "Voulez-vous vraiment quitter ?"; };
+        })();
+    </script>
+</body>
+</html>
